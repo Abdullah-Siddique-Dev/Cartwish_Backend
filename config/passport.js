@@ -1,5 +1,6 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { Strategy as FacebookStrategy } from "passport-facebook";
 import User from "../models/User.js";
 import dotenv from "dotenv";
 
@@ -78,5 +79,22 @@ passport.deserializeUser(async (id, done) => {
         done(err, null);
     }
 });
+
+
+
+
+passport.use(new FacebookStrategy({
+    clientID: process.env.FACEBOOK_APP_ID,
+    clientSecret: process.env.FACEBOOK_APP_SECRET,
+      callbackURL: "http://localhost:3000/auth/google/callback",
+            passReqToCallback: true,
+            profileFields:["id", "emails", "name", "displayName", "picture.type(large)"]
+  },
+  
+  
+    function (request, accessToken, refreshToken, profile, done){
+        return done( null, profile);
+    }
+));
 
 export default passport;

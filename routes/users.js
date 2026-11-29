@@ -4,14 +4,17 @@ import User from "../models/User.js";
 import bcrypt from "bcrypt";
 import Joi from "joi";
 import jwt from "jsonwebtoken";
-import {comparePassword} from "../hashpass.js";
+import {hashPassword, comparePassword} from "../hashpass.js";
 
 
 const createUserSchema = Joi.object({
     name:Joi.string().min(3).required(),
     email:Joi.string().email().required(),
-    password:Joi.string().min(6).required(),
-    deliveryAddress:Joi.string().min(5).required()
+    password:Joi.string().min(6).required(false),
+    deliveryAddress:Joi.string().min(5).required(false),
+    googleId:{type:String, unique:true},
+    facebookId:{type:String, unique:true},
+    role:{type:String, enum:["user", "admin"], default:"user"},
 })
 
 const router = express.Router();
@@ -35,10 +38,13 @@ router.post("/", async (req, res) => {
             });
         }
 
+        // Hash password before saving
+        const hashedPassword = await hashPassword(password);
+
         const newUser = new User({
             name: name,
             email: email,
-            password: password,
+            password: hashedPassword,
             deliveryAddress: deliveryAddress,
         });
 
@@ -89,13 +95,11 @@ router.post("/login", async (req, res)=>{
             });
         }
 
-        const user= await User.findOne({email:email});
-
-
         if(!user){
-            return 
-            res.status(401).json({
+            return res.status(401).json({
                 message:"Invalid credentials"
+            });
+        }       message:"Invalid credentials"
             })
 
         }
@@ -140,5 +144,11 @@ router.post("/login", async (req, res)=>{
         });
     }
 });
+
+const generateToken= (data)=>{
+    return jwt.sign({_id: newUser._id, 
+                name: newUser.name},
+             process.env.JWT_KEY,{expiresIn:"2h"});
+}
 
 export default router;

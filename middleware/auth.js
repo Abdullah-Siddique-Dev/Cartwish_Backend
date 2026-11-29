@@ -33,6 +33,7 @@ router.get(
                 email: req.user.email,
                 role: req.user.role
             },
+            
             process.env.JWT_KEY,
             { expiresIn: "7d" }
         );
@@ -52,6 +53,8 @@ router.get(
         //         role: req.user.role
         //     }
         // });
+
+        res.redirect(`http://localhost:5173/dashboard?token=${token}`)
     }
 );
 
