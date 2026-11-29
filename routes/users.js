@@ -112,26 +112,24 @@ router.post("/login", async (req, res)=>{
         }
 
         const token = jwt.sign({
-                _id:user._id,
-                email:user.email,
-                role:user.role
-            
-            },
-            process.env.JWT_KEY,
-            {expiresIn:"7d"}
-        );
+            _id: user._id,
+            email: user.email,
+            role: user.role
+        },
+        process.env.JWT_KEY,
+        { expiresIn: "7d" }
+    );
 
-
-            res.status(200).json({
-                message:"Login successful",
-                token: token,
-                user:{
-                    _id: user._id,
-                    name:user.name,
-                    email:user.email,
-                    role:user.role
-                }
-            });
+    res.status(200).json({
+        message: "Login successful",
+        token: token,
+        user: {
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        }
+    });
 
 
     }
