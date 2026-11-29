@@ -95,25 +95,23 @@ router.post("/login", async (req, res)=>{
             });
         }
 
+        const user = await User.findOne({ email });
+
         if(!user){
             return res.status(401).json({
                 message:"Invalid credentials"
             });
-        }       message:"Invalid credentials"
-            })
-
         }
 
-            const isPasswordValid = await comparePassword(password,user.password);
+        const isPasswordValid = await comparePassword(password, user.password);
 
+        if(!isPasswordValid){
+            return res.status(401).json({
+                message:"Invalid credentials"
+            });
+        }
 
-            if(!isPasswordValid){
-                return res.status(401).json({
-                    message:"Invalid credentials"
-                });
-            }
-
-            const token=jwt.sign({
+        const token = jwt.sign({
                 _id:user._id,
                 email:user.email,
                 role:user.role
