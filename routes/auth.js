@@ -27,59 +27,77 @@ router.get(
         failureRedirect: '/login',
         session: false  // We're using JWT, not sessions
     }),
-     async (req, res) => {
-        // User is authenticated, generate JWT token
-        const token = jwt.sign(
-            {
-                _id: req.user._id,
-                email: req.user.email,
-                role: req.user.role
-            },
-            process.env.JWT_KEY,
-            { expiresIn: "7d" }
-        );
-        
-        // Send JSON response with token
-        res.json({
-            message: "Login successful",
-            token: token,
-            user: {
-                _id: req.user._id,
-                name: req.user.name,
-                email: req.user.email,
-                role: req.user.role
+    async (req, res) => {
+        try {
+            const profile = req.user;
+            
+            // Check if user exists by Google ID or email
+            let user = await User.findOne({
+                $or: [
+                    { googleId: profile.id },
+                    { email: profile.emails[0].value }
+                ]
+            });
+
+            if (user) {
+                // User exists, update Google ID if not set
+                if (!user.googleId) {
+                    user.googleId = profile.id;
+                    await user.save();
+                }
+            } else {
+                // Create new user
+                user = new User({
+                    name: profile.displayName,
+                    email: profile.emails[0].value,
+                    googleId: profile.id,
+                    role: "user"
+                });
+
+                await user.save();
             }
-        });
 
-        const profile = req.user;
-         let user=  await User.findOne({
+            // Generate JWT token
+            const token = jwt.sign(
+                {
+                    _id: user._id,
+                    email: user.email,
+                    role: user.role
+                },
+                process.env.JWT_KEY,
+                { expiresIn: "7d" }
+            );
+            
+            // Send JSON response with token
+            res.json({
+                message: "Login successful",
+                token: token,
+                user: {
+                    _id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    role: user.role
+                }
+            });
 
-            $or:[{googleId:profile.id}, {email:profile.email[0].value}]
-        })
-
-        if(user){
-
-            if(!user.googleId){
-                user.googleId=profile.id
-                await user.save()
-            }
-        }else{
-            user= new User({
-                name:profile.display,
-                email:profile.emails[0].value,
-                googleId:profile.id
-            })
-
-            await user.save();
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({
+                message: "Server error during authentication"
+            });
         }
-
-        const token = jwt.sign(DataTransfer, process.env.JWT_KEY,{expiresIn:"2h" });
-        
-        res.json(profile);
     }
 );
 
-app.get('/facebook',
-  passport.authenticate('facebook', {scope:["public_profile", "email"]}));
+// ═══════════════════════════════════════════════════════════
+// ROUTE 3: Initiate Facebook OAuth
+// When user clicks "Sign in with Facebook"
+// URL: GET /auth/facebook
+// ═══════════════════════════════════════════════════════════
+router.get('/facebook',
+    passport.authenticate('facebook', {
+        scope: ["public_profile", "email"]
+    })
+);
 
 export default router;

@@ -6,6 +6,7 @@ import passport from "./config/passport.js";
 // Import routes
 import userRoutes from "./routes/users.js";
 import authRoutes from "./routes/auth.js";
+import Category from "./routes/category.js";
 
 dotenv.config();
 
@@ -26,7 +27,7 @@ app.use(passport.initialize());
 // ═══════════════════════════════════════════════════════════
 app.use("/api/user", userRoutes);
 app.use("/auth", authRoutes);  // Google OAuth routes
-
+app.use("/api/category",categoryRoutes)
 // ═══════════════════════════════════════════════════════════
 // MONGODB CONNECTION
 // ═══════════════════════════════════════════════════════════
