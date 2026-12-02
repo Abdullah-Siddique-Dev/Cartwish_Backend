@@ -140,4 +140,9 @@ router.get("/:id", async (req, res) => {
     }
 });
 
+router.get('/', async (req, res)=>{
+
+    const categories= await Category.find().sort("name")
+    res.json(categories)
+})
 export default router;

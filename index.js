@@ -27,7 +27,8 @@ app.use(passport.initialize());
 // ═══════════════════════════════════════════════════════════
 app.use("/api/user", userRoutes);
 app.use("/auth", authRoutes);  // Google OAuth routes
-app.use("/api/category",categoryRoutes)
+app.use("/api/category",categoryRoutes);
+app.use("/upload/category",express.static("upload/category"))
 // ═══════════════════════════════════════════════════════════
 // MONGODB CONNECTION
 // ═══════════════════════════════════════════════════════════
