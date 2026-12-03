@@ -99,18 +99,33 @@ router.post("/", isAuthenticated, isSeller, upload.array('images', 4), async (re
 });
 
 
-// READ - Get all products (Public)
+// READ - Get all products (Public) - With simplified response
 router.get("/", async (req, res) => {
     try {
-        const products = await Product.find()
-            .populate('category')
-            .populate('seller', 'name email');
+        const products = await Product.find().select(
+            "-description -seller -category -__v"
+        );
 
-        res.status(200).json({
-            message: "Products fetched successfully",
-            count: products.length,
-            products
+        const updatedProducts = products.map((product) => {
+            const numberOfReviews = product.reviews.length;
+            
+            const sumOfRatings = product.reviews.reduce((sum, review) => {
+                return sum + review.rating;
+            }, 0);
+            
+            const averageRating = numberOfReviews > 0 ? (sumOfRatings / numberOfReviews).toFixed(1) : 0;
+
+            return {
+                ...product.toObject(),
+                images: product.images[0] || null,
+                review: {
+                    numberOfReviews,
+                    averageRating: parseFloat(averageRating)
+                }
+            };
         });
+
+        res.json(updatedProducts);
 
     } catch (err) {
         console.error(err);
@@ -203,5 +218,29 @@ router.post("/:id/reviews", isAuthenticated, async (req, res) => {
         });
     }
 });
+
+
+router.get("/", async (req, res)=>{
+    const products = await Product.find().select(
+        "-description -seller -category -__v"
+    );
+
+  const udpatedProducts=  products.map((product)=>{
+    const numberOfReviews = product.review.length
+    const sumOfRatings = product.review.reduce((sum, review)=>{
+        sum+ review.rating,
+        0
+    })
+    console.log({ ...product});
+
+        return{
+            ...product,
+            images:product.images[0],
+            review:{numberOfReviews, averageRating},
+        };
+    });
+
+    res.json(products);
+})
 
 export default router;
