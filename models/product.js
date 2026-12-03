@@ -4,12 +4,12 @@ const productSchema = new mongoose.Schema({
     title: {
         type: String,
         required: true,
-        minlength: 3
+        maxlength:100
     },
     description: {
         type: String,
         required: true,
-        minlength: 10
+        minlength: 50
     },
     price: {
         type: Number,
@@ -19,7 +19,8 @@ const productSchema = new mongoose.Schema({
     stock: {
         type: Number,
         required: true,
-        default: 0
+        default: 0,
+        min:0,
     },
     seller: {
         type: mongoose.Schema.Types.ObjectId,
@@ -33,6 +34,7 @@ const productSchema = new mongoose.Schema({
     },
     images: {
         type: [String],
+        required:true,
         default: []
     },
     reviews: [{

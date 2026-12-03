@@ -6,8 +6,8 @@ import passport from "./config/passport.js";
 // Import routes
 import userRoutes from "./routes/users.js";
 import authRoutes from "./routes/auth.js";
-import Category from "./routes/category.js";
-
+import categoryRoutes from "./routes/category.js";
+import productRoutes from "./routes/product.js";
 dotenv.config();
 
 const app = express();
@@ -27,8 +27,13 @@ app.use(passport.initialize());
 // ═══════════════════════════════════════════════════════════
 app.use("/api/user", userRoutes);
 app.use("/auth", authRoutes);  // Google OAuth routes
-app.use("/api/category",categoryRoutes);
-app.use("/upload/category",express.static("upload/category"))
+app.use("/api/category", categoryRoutes);
+app.use("/api/products", productRoutes);
+
+// Static file serving for uploads
+app.use("/upload/category", express.static("upload/category"));
+app.use("/upload/products", express.static("upload/products"));
+app.use("/api/products", productRoutes);
 // ═══════════════════════════════════════════════════════════
 // MONGODB CONNECTION
 // ═══════════════════════════════════════════════════════════

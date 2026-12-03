@@ -1,12 +1,10 @@
 import express from "express";
-
-import Product from "../models/product";
-
-import joi from "joi";
-
-import {isAuthenticated, isAdmin} from "../middleware/auth.js";
-
+import Product from "../models/product.js";
+import Joi from "joi";
+import { isAuthenticated, isAdmin, isSeller } from "../middleware/auth.js";
 import multer from "multer";
+
+
 
 
 const storage = multer.diskStorage({
@@ -23,17 +21,15 @@ const storage = multer.diskStorage({
 });
 
 
-const fileFilter = (req, res, cb)=>{
-    const allowedTypes= ['/image/jpeg', 'image/png', 'image/gif'];
+const fileFilter = (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
 
-    if(allowedTypes.includes(file.minetype)){
+    if (allowedTypes.includes(file.mimetype)) {
         cb(null, true);
-
+    } else {
+        cb(new Error("Invalid file type. Only JPEG, PNG and GIF are allowed"), false);
     }
-    else{
-        cb( new Error("Invalid file type. Only JPEG, PNG and GIF are allowed"), false)
-    }
-}
+};
 
 
 const upload = multer({
@@ -57,7 +53,8 @@ const productSchema = Joi.object({
 const router = express.Router();
 
 
-router.post("/", isAuthenticated, isAdmin, upload.array('images', 4), async (req, res) => {
+// CREATE - Add a new product (Seller or Admin only)
+router.post("/", isAuthenticated, isSeller, upload.array('images', 4), async (req, res) => {
     try {
         const { error } = productSchema.validate(req.body);
         if (error) {
@@ -65,20 +62,34 @@ router.post("/", isAuthenticated, isAdmin, upload.array('images', 4), async (req
                 message: error.details[0].message
             });
         }
+
         const { title, description, price, stock, category } = req.body;
+
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
                 message: "At least one image is required"
             });
         }
+
         const imagePaths = req.files.map(file => `/upload/products/${file.filename}`);
 
-                const imagePaths = req.files.map(file => `/upload/products/${file.filename}`);
+        const newProduct = new Product({
+            title,
+            description,
+            price,
+            stock,
+            category,
+            images: imagePaths,
+            seller: req.user._id
+        });
+
         await newProduct.save();
+
         res.status(201).json({
             message: "Product created successfully",
             product: newProduct
         });
+
     } catch (err) {
         console.error(err);
         res.status(500).json({
@@ -88,7 +99,7 @@ router.post("/", isAuthenticated, isAdmin, upload.array('images', 4), async (req
 });
 
 
-
+// READ - Get all products (Public)
 router.get("/", async (req, res) => {
     try {
         const products = await Product.find()
@@ -110,8 +121,7 @@ router.get("/", async (req, res) => {
 });
 
 
-
-
+// READ - Get single product by ID (Public)
 router.get("/:id", async (req, res) => {
     try {
         const product = await Product.findById(req.params.id)
@@ -139,7 +149,7 @@ router.get("/:id", async (req, res) => {
 });
 
 
-
+// POST - Add review to product (Authenticated users only)
 router.post("/:id/reviews", isAuthenticated, async (req, res) => {
     try {
         const product = await Product.findById(req.params.id);
@@ -193,3 +203,5 @@ router.post("/:id/reviews", isAuthenticated, async (req, res) => {
         });
     }
 });
+
+export default router;
