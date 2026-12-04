@@ -34,6 +34,7 @@ app.use("/api/products", productRoutes);
 app.use("/upload/category", express.static("upload/category"));
 app.use("/upload/products", express.static("upload/products"));
 app.use("/api/products", productRoutes);
+app.use("/upload/products", express.static("upload/products"))
 // ═══════════════════════════════════════════════════════════
 // MONGODB CONNECTION
 // ═══════════════════════════════════════════════════════════

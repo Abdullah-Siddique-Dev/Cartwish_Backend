@@ -1,10 +1,11 @@
 import express from "express";
 import Product from "../models/product.js";
+import Category from "../models/category.js";
 import Joi from "joi";
 import { isAuthenticated, isAdmin, isSeller } from "../middleware/auth.js";
 import multer from "multer";
 
-
+import Category from "../models/category.js"
 
 
 const storage = multer.diskStorage({
@@ -99,13 +100,47 @@ router.post("/", isAuthenticated, isSeller, upload.array('images', 4), async (re
 });
 
 
-// READ - Get all products (Public) - With simplified response
+// READ - Get all products with PAGINATION, SEARCH, and CATEGORY FILTER (Public)
 router.get("/", async (req, res) => {
     try {
-        const products = await Product.find().select(
-            "-description -seller -category -__v"
-        );
+        // Get pagination parameters
+        const page = parseInt(req.query.page) || 1;
+        const perPage = parseInt(req.query.perPage) || 8;
 
+        // Get filter parameters
+        const queryCategory = req.query.category || null;
+        const querySearch = req.query.search || null;
+
+        // Build query object
+        let query = {};
+
+        // Filter by category if provided
+        if (queryCategory) {
+            const category = await Category.findOne({ name: queryCategory });
+
+            if (!category) {
+                return res.status(404).json({ message: "Category not found!" });
+            }
+
+            query.category = category._id;
+        }
+
+        // Filter by search if provided
+        if (querySearch) {
+            query.title = { $regex: querySearch, $options: "i" };
+        }
+
+        // Count total products matching the query
+        const totalProducts = await Product.countDocuments(query);
+
+        // Get products with query, pagination
+        const products = await Product.find(query)
+            .select("-description -seller -category -__v")
+            .skip((page - 1) * perPage)
+            .limit(perPage)
+            .lean();
+
+        // Transform products
         const updatedProducts = products.map((product) => {
             const numberOfReviews = product.reviews.length;
             
@@ -113,10 +148,12 @@ router.get("/", async (req, res) => {
                 return sum + review.rating;
             }, 0);
             
-            const averageRating = numberOfReviews > 0 ? (sumOfRatings / numberOfReviews).toFixed(1) : 0;
+            const averageRating = numberOfReviews > 0 
+                ? (sumOfRatings / numberOfReviews).toFixed(1) 
+                : 0;
 
             return {
-                ...product.toObject(),
+                ...product,
                 images: product.images[0] || null,
                 review: {
                     numberOfReviews,
@@ -125,7 +162,18 @@ router.get("/", async (req, res) => {
             };
         });
 
-        res.json(updatedProducts);
+        // Send response with pagination info
+        res.json({
+            products: updatedProducts,
+            pagination: {
+                currentPage: page,
+                perPage: perPage,
+                totalProducts: totalProducts,
+                totalPages: Math.ceil(totalProducts / perPage),
+                hasNextPage: page < Math.ceil(totalProducts / perPage),
+                hasPreviousPage: page > 1
+            }
+        });
 
     } catch (err) {
         console.error(err);
@@ -133,7 +181,7 @@ router.get("/", async (req, res) => {
             message: "Server error"
         });
     }
-});
+});  
 
 
 // READ - Get single product by ID (Public)
@@ -219,28 +267,5 @@ router.post("/:id/reviews", isAuthenticated, async (req, res) => {
     }
 });
 
-
-router.get("/", async (req, res)=>{
-    const products = await Product.find().select(
-        "-description -seller -category -__v"
-    );
-
-  const udpatedProducts=  products.map((product)=>{
-    const numberOfReviews = product.review.length
-    const sumOfRatings = product.review.reduce((sum, review)=>{
-        sum+ review.rating,
-        0
-    })
-    console.log({ ...product});
-
-        return{
-            ...product,
-            images:product.images[0],
-            review:{numberOfReviews, averageRating},
-        };
-    });
-
-    res.json(products);
-})
 
 export default router;
