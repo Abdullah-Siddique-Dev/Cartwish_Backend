@@ -6,7 +6,7 @@ import { isAuthenticated, isAdmin, isSeller } from "../middleware/auth.js";
 import multer from "multer";
 
 
-import fs from " fs/promises";
+import fs from "fs/promises";
 import path from "path";
 
 
@@ -187,10 +187,23 @@ router.get("/", async (req, res) => {
 
 
 router .get('/suggestions', async (req, res)=>{
-    const search = req.query.search
+    try{
+
+
+          const search = req.query.search
     const products= await Product.find({title:{$regex:search, $options:"i"}}).select("_id title").limit(10)
 
+    .select("_id title")
+    .limit(10);
     res.json(products);
+
+    }catch(error){
+        console.log(error)
+        return res.status(500).json({
+            message:"Internal Sever Error!"
+        })
+    }
+  
 
 })
 
@@ -278,10 +291,10 @@ router.post("/:id/reviews", isAuthenticated, async (req, res) => {
     }
 });
 
-router.delete("/:id", authMiddleware, async (req, res)=>{
+router.delete("/:id", isAuthenticated, async (req, res)=>{
     const productId=req.params.id;
 
-    const product = await Product.findById(productId).select("seller imags")
+    const product = await Product.findById(productId).select("seller images")
    
 
     if (!product) { return res.status(404).json({message: "Product not found"});}
@@ -292,10 +305,10 @@ router.delete("/:id", authMiddleware, async (req, res)=>{
 
          await product.deleteOne();
 
-         if(product.imags && product.images.length >0){
-             product.images.forEach(async (imagesName)=>{
+         if(product.images && product.images.length >0){
+             product.images.forEach(async (imageName)=>{
 
-             const fullPath = path.join(__dirname, "../upload/products", imageName);
+             const fullPath = path.join("upload/products", imageName);
 
              try{
                 await  fs.unlink(fullPath);
