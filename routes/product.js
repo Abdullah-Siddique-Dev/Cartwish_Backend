@@ -5,7 +5,9 @@ import Joi from "joi";
 import { isAuthenticated, isAdmin, isSeller } from "../middleware/auth.js";
 import multer from "multer";
 
-import Category from "../models/category.js"
+
+import fs from " fs/promises";
+import path from "path";
 
 
 const storage = multer.diskStorage({
@@ -184,13 +186,22 @@ router.get("/", async (req, res) => {
 });  
 
 
+router .get('/suggestions', async (req, res)=>{
+    const search = req.query.search
+    const products= await Product.find({title:{$regex:search, $options:"i"}}).select("_id title").limit(10)
+
+    res.json(products);
+
+})
+
 // READ - Get single product by ID (Public)
 router.get("/:id", async (req, res) => {
+    const id =req.params.id
     try {
-        const product = await Product.findById(req.params.id)
+        const product = await Product.findById(id)
             .populate('category')
-            .populate('seller', 'name email')
-            .populate('reviews.user', 'name');
+            .populate('seller', '_id name email')
+            .populate('reviews.user', '_id name email');
 
         if (!product) {
             return res.status(404).json({
@@ -266,6 +277,45 @@ router.post("/:id/reviews", isAuthenticated, async (req, res) => {
         });
     }
 });
+
+router.delete("/:id", authMiddleware, async (req, res)=>{
+    const productId=req.params.id;
+
+    const product = await Product.findById(productId).select("seller imags")
+   
+
+    if (!product) { return res.status(404).json({message: "Product not found"});}
+
+    console.log(req.user._id,product.seller);
+
+    if(req.user.role=== "admin" || req.user._id.toString()=== product.seller.toString()){
+
+         await product.deleteOne();
+
+         if(product.imags && product.images.length >0){
+             product.images.forEach(async (imagesName)=>{
+
+             const fullPath = path.join(__dirname, "../upload/products", imageName);
+
+             try{
+                await  fs.unlink(fullPath);
+             }
+             catch(error){
+                console.error(`Error deleting file: ${fullPath}`,error)
+             }
+        
+         })
+         }
+        
+        
+
+         return res.json({message:"product deleted successfully!"})
+    }
+
+    return res.status(403).json({message:"Acess denied: Only admin or seller can delete this product!"})
+
+})
+
 
 
 export default router;
