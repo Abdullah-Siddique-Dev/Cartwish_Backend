@@ -186,24 +186,14 @@ router.get("/", async (req, res) => {
 });  
 
 
-router .get('/suggestions', async (req, res)=>{
-    try{
-
-
-          const search = req.query.search
+router .get('/suggestions', async (req, res, next )=>{
+          const search = req.query.search;
     const products= await Product.find({title:{$regex:search, $options:"i"}}).select("_id title").limit(10)
 
     .select("_id title")
     .limit(10);
     res.json(products);
-
-    }catch(error){
-        console.log(error)
-        return res.status(500).json({
-            message:"Internal Sever Error!"
-        })
-    }
-  
+ 
 
 })
 
