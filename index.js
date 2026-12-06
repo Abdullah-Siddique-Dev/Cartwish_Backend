@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 import passport from "./config/passport.js";
 import winston from "winston";
+import "winston-mongodb";
 
 // Import routes
 import userRoutes from "./routes/users.js";
@@ -28,6 +29,12 @@ const logger = winston.createLogger({
         }),
         new winston.transports.File({
             filename: "logs/combined.log"
+        }),
+        new winston.transports.MongoDB({
+            db: process.env.MONGO_URI,
+            options: { useUnifiedTopology: true },
+            collection: 'logs',
+            level: 'error'
         })
     ]
 });
