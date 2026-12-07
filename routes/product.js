@@ -186,16 +186,23 @@ router.get("/", async (req, res) => {
 });  
 
 
-router .get('/suggestions', async (req, res, next )=>{
-          const search = req.query.search;
-    const products= await Product.find({title:{$regex:search, $options:"i"}}).select("_id title").limit(10)
-
-    .select("_id title")
-    .limit(10);
-    res.json(products);
- 
-
-})
+router.get('/suggestions', async (req, res, next) => {
+    try {
+        const search = req.query.search;
+        const products = await Product.find({
+            title: { $regex: search, $options: "i" }
+        })
+            .select("_id title")
+            .limit(10);
+        
+        res.json(products);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({
+            message: "Server error"
+        });
+    }
+});
 
 // READ - Get single product by ID (Public)
 router.get("/:id", async (req, res) => {
@@ -281,43 +288,54 @@ router.post("/:id/reviews", isAuthenticated, async (req, res) => {
     }
 });
 
-router.delete("/:id", isAuthenticated, async (req, res)=>{
-    const productId=req.params.id;
+router.delete("/:id", isAuthenticated, async (req, res) => {
+    try {
+        const productId = req.params.id;
 
-    const product = await Product.findById(productId).select("seller images")
-   
+        const product = await Product.findById(productId).select("seller images");
 
-    if (!product) { return res.status(404).json({message: "Product not found"});}
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
 
-    console.log(req.user._id,product.seller);
+        console.log(req.user._id, product.seller);
 
-    if(req.user.role=== "admin" || req.user._id.toString()=== product.seller.toString()){
+        if (req.user.role === "admin" || req.user._id.toString() === product.seller.toString()) {
+            await product.deleteOne();
 
-         await product.deleteOne();
+            if (product.images && product.images.length > 0) {
+                // Delete all images asynchronously
+                const deletePromises = product.images.map(async (imagePath) => {
+                    // Extract filename from path like "/upload/products/image.jpg"
+                    const filename = imagePath.split('/').pop();
+                    const fullPath = path.join("upload/products", filename);
 
-         if(product.images && product.images.length >0){
-             product.images.forEach(async (imageName)=>{
+                    try {
+                        await fs.unlink(fullPath);
+                        console.log(`Deleted: ${fullPath}`);
+                    } catch (error) {
+                        console.error(`Error deleting file: ${fullPath}`, error);
+                    }
+                });
 
-             const fullPath = path.join("upload/products", imageName);
+                // Wait for all file deletions to complete
+                await Promise.all(deletePromises);
+            }
 
-             try{
-                await  fs.unlink(fullPath);
-             }
-             catch(error){
-                console.error(`Error deleting file: ${fullPath}`,error)
-             }
-        
-         })
-         }
-        
-        
+            return res.json({ message: "Product deleted successfully!" });
+        }
 
-         return res.json({message:"product deleted successfully!"})
+        return res.status(403).json({
+            message: "Access denied: Only admin or seller can delete this product!"
+        });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({
+            message: "Server error"
+        });
     }
-
-    return res.status(403).json({message:"Acess denied: Only admin or seller can delete this product!"})
-
-})
+});
 
 
 
