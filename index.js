@@ -5,11 +5,13 @@ import passport from "./config/passport.js";
 import winston from "winston";
 import "winston-mongodb";
 
+
 // Import routes
 import userRoutes from "./routes/users.js";
 import authRoutes from "./routes/auth.js";
 import categoryRoutes from "./routes/category.js";
 import productRoutes from "./routes/product.js";
+import cartRoutes from "./routes/cart.js";
 dotenv.config();
 
 // ═══════════════════════════════════════════════════════════
@@ -113,6 +115,7 @@ app.get("/test/unhandled-rejection", (req, res) => {
 // Static file serving for uploads
 app.use("/upload/category", express.static("upload/category"));
 app.use("/upload/products", express.static("upload/products"));
+app.use("/api/cart", cartRoutes);
 // ═══════════════════════════════════════════════════════════
 // MONGODB CONNECTION
 // ═══════════════════════════════════════════════════════════
