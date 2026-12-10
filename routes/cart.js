@@ -85,4 +85,15 @@ router.post("/:productId",authMiddleware, async(req, res)=>{
 
 })
 
+
+router.get('/', async (req, res)=>{
+    const cart= await Cart.findOne({ user:req.user._id});
+    if(!cart){
+        return res.status(404).json({
+            message:"User cart is empty!"
+        });
+    }
+    res.json(cart);
+})
+
 export default router;
