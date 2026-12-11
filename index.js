@@ -12,8 +12,12 @@ import authRoutes from "./routes/auth.js";
 import categoryRoutes from "./routes/category.js";
 import productRoutes from "./routes/product.js";
 import cartRoutes from "./routes/cart.js";
+import orderRoutes from "./routes/order.js";
+import {paypal, getAccessToken} from "../config/paypal.js" 
 dotenv.config();
 
+
+import axios from "axios";
 // ═══════════════════════════════════════════════════════════
 // WINSTON LOGGER SETUP
 // ═══════════════════════════════════════════════════════════
@@ -86,10 +90,12 @@ app.use(passport.initialize());
 // ═══════════════════════════════════════════════════════════
 // ROUTES
 // ═══════════════════════════════════════════════════════════
+app.use(cors());
 app.use("/api/user", userRoutes);
 app.use("/auth", authRoutes);  // Google OAuth routes
 app.use("/api/category", categoryRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/order", orderRoutes);
 
 // Test routes for error handling (REMOVE IN PRODUCTION)
 app.get("/test/sync-error", (req, res) => {
@@ -111,6 +117,7 @@ app.get("/test/unhandled-rejection", (req, res) => {
     Promise.reject(new Error("Test: Unhandled Rejection")); // Will trigger unhandledRejection handler
     res.send("Unhandled rejection triggered");
 });
+
 
 // Static file serving for uploads
 app.use("/upload/category", express.static("upload/category"));
